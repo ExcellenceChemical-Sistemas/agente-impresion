@@ -53,6 +53,9 @@ let ultimoBloqueo = '';
 // Este flag evita que ambos corran al mismo tiempo.
 let ocupado = false;
 
+// Trabajos que la impresora ya sacó pero cuyo "IMPRESO" no llegó al backend.
+const impresosSinAvisar = new Set<number>();
+
 async function avisarEstado(): Promise<EstadoImpresora> {
   const estado = await leerEstadoImpresora();
   await reportarEstadoAgente(estado).catch((e: any) =>
@@ -96,10 +99,28 @@ async function procesarPendientes() {
   ocupado = true;
   try {
     for (const trabajo of pendientes) {
+      // Ya se imprimió pero no se pudo avisar al backend (corte de red): solo se
+      // reintenta el aviso. Volver a imprimir sacaría la etiqueta duplicada.
+      if (impresosSinAvisar.has(trabajo.id)) {
+        try {
+          await reportarEstado(trabajo.id, 'IMPRESO');
+          impresosSinAvisar.delete(trabajo.id);
+          console.log(`[agente] trabajo ${trabajo.id}: aviso de impreso entregado`);
+        } catch (error: any) {
+          console.error(`[agente] trabajo ${trabajo.id} impreso, aviso pendiente:`, error.message);
+        }
+        continue;
+      }
       try {
         const imagen = await generarImagen(trabajo.plantillaArchivo, aEtiqueta(trabajo));
         await imprimir(imagen, formatoDe(trabajo.plantillaArchivo).paperSize);
-        await reportarEstado(trabajo.id, 'IMPRESO');
+        try {
+          await reportarEstado(trabajo.id, 'IMPRESO');
+        } catch (error: any) {
+          impresosSinAvisar.add(trabajo.id);
+          console.error(`[agente] trabajo ${trabajo.id} impreso, pero no se pudo avisar al backend (se reintenta):`, error.message);
+          continue;
+        }
         console.log(`[agente] trabajo ${trabajo.id} impreso OK`);
       } catch (error: any) {
         console.error(`[agente] fallo el trabajo ${trabajo.id}:`, error.message);
