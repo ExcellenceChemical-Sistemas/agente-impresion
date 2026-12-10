@@ -1,11 +1,35 @@
+import http from 'node:http';
+import https from 'node:https';
 import axios from 'axios';
 import { CONFIG } from './config';
 import type { EstadoImpresora } from './estado-impresora';
 
+// Sin keep-alive: desde Node 19 los agentes HTTP reutilizan sockets por defecto,
+// y si la red o el balanceador de Render cierra uno ocioso, el siguiente pedido
+// que lo reutiliza muere con "read ECONNRESET". Con consultas cada 3 s abrir una
+// conexión nueva cuesta poco y evita ese corte.
 const api = axios.create({
   baseURL: CONFIG.backendUrl,
   headers: { 'x-agent-token': CONFIG.agentToken },
   timeout: 15000,
+  httpAgent: new http.Agent({ keepAlive: false }),
+  httpsAgent: new https.Agent({ keepAlive: false }),
+});
+
+// Cortes de red pasajeros (conexión inestable, datos móviles): se reintenta el
+// mismo pedido unas veces antes de darlo por fallido. Solo errores sin
+// respuesta del servidor: un 4xx/5xx no se arregla reintentando.
+const ERRORES_DE_RED = new Set(['ECONNRESET', 'ETIMEDOUT', 'ECONNABORTED', 'EPIPE', 'EAI_AGAIN', 'ECONNREFUSED']);
+const MAX_REINTENTOS = 3;
+
+api.interceptors.response.use(undefined, async (error) => {
+  const config = error?.config;
+  if (!config || error.response || !ERRORES_DE_RED.has(error.code)) throw error;
+  const intento: number = config.__intento ?? 0;
+  if (intento >= MAX_REINTENTOS) throw error;
+  config.__intento = intento + 1;
+  await new Promise((r) => setTimeout(r, 1000 * config.__intento));
+  return api.request(config);
 });
 
 export interface TrabajoPendiente {
