@@ -266,7 +266,9 @@ export async function generarImagen(
         w.ajustarNombreProducto();
       }
     });
-    return (await page.screenshot({ type: "png" })) as Buffer;
+    // Según la versión, Puppeteer devuelve un Uint8Array en vez de un Buffer: su
+    // toString("base64") ignora el argumento y da "137,80,78,..." (vista previa rota).
+    return Buffer.from(await page.screenshot({ type: "png" }));
   } finally {
     await page.close();
   }
