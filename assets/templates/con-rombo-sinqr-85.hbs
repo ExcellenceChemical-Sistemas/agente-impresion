@@ -51,7 +51,7 @@
       <div class='a' style='left:{{#if hayProforma}}454{{else}}624{{/if}}px; top:450px; width:320px'><div class='k'>LOTE</div><div class='v'>{{numeroLote}}</div></div>
       {{#if hayProforma}}<div class='a' style='left:794px; top:450px; width:320px'><div class='k'>N° PROFORMA</div><div class='v'>{{proforma}}</div></div>{{/if}}
       <div class='a' style='left:1134px; top:450px; width:320px'><div class='k'>PESO BRUTO</div><div class='v'>{{pesoBruto}} {{unidadBrutoLabel}}</div></div>
-      <div class='a' style='left:114px; top:650px; width:320px'><div class='k'>F. FABRICACIÓN</div><div class='v'>{{fechaFabricacion}}</div></div>
+      <div class='a' style='left:114px; top:650px; width:320px'><div class='k'>{{#if fechaEsMuestreo}}F. MUESTREO{{else}}F. FABRICACIÓN{{/if}}</div><div class='v'>{{fechaFabricacion}}</div></div>
       <div class='a' style='left:454px; top:650px; width:320px'><div class='k'>F. VENCIMIENTO</div><div class='v'>{{fechaVencimiento}}</div></div>
       <div class='a' style='left:794px; top:650px; width:320px'><div class='k'>TARA</div><div class='v'>{{tara}} {{unidadBrutoLabel}}</div></div>
       <div class='a' style='left:1134px; top:650px; width:320px'><div class='k'>{{labelNeto}}</div><div class='v'>{{pesoNeto}} {{unidadNetoLabel}}</div></div>

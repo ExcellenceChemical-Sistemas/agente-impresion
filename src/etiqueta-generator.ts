@@ -119,6 +119,7 @@ export interface EtiquetaParaRenderizar {
   fabricante: string;
   fechaFabricacion: string;
   fechaVencimiento: string;
+  fechaEsMuestreo?: boolean;
   pesoBruto: string;
   unidadBruto: string;
   cantidadNeta?: string | null;
@@ -214,6 +215,8 @@ export async function construirHtml(
     fabricante: etiqueta.fabricante,
     fechaFabricacion: etiqueta.fechaFabricacion,
     fechaVencimiento: etiqueta.fechaVencimiento,
+    // Las plantillas rotulan la primera fecha F. MUESTREO en vez de F. FABRICACIÓN.
+    fechaEsMuestreo: !!etiqueta.fechaEsMuestreo,
     pesoBruto: etiqueta.pesoBruto,
     unidadBruto: etiqueta.unidadBruto,
     pesoNeto: etiqueta.cantidadNeta ?? "—",

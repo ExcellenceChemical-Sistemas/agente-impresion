@@ -55,7 +55,7 @@
       <div class='a' style='left:1214px; top:545px; width:520px'><div class='k'>PROVEEDOR</div><div class='v'>{{proveedor}}</div></div>
       <div class='a' style='left:1764px; top:545px; width:520px'><div class='k'>CÓDIGO</div><div class='v'>{{codigo}}</div></div>
       <div class='a' style='left:2314px; top:545px; width:520px'><div class='k'>F. INGRESO</div><div class='v'>{{#if fechaIngreso}}{{fechaIngreso}}{{else}}<span class='linea'></span>{{/if}}</div></div>
-      <div class='a' style='left:114px; top:790px; width:520px'><div class='k'>F. FABRICACIÓN</div><div class='v'>{{fechaFabricacion}}</div></div>
+      <div class='a' style='left:114px; top:790px; width:520px'><div class='k'>{{#if fechaEsMuestreo}}F. MUESTREO{{else}}F. FABRICACIÓN{{/if}}</div><div class='v'>{{fechaFabricacion}}</div></div>
       <div class='a' style='left:664px; top:790px; width:520px'><div class='k'>F. VENCIMIENTO</div><div class='v'>{{fechaVencimiento}}</div></div>
       <div class='a' style='left:1214px; top:790px; width:520px'><div class='k'>PESO BRUTO</div><div class='v'>{{pesoBruto}} {{unidadBrutoLabel}}</div></div>
       <div class='a' style='left:1764px; top:790px; width:520px'><div class='k'>TARA</div><div class='v'>{{tara}} {{unidadBrutoLabel}}</div></div>

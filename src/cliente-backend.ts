@@ -16,6 +16,9 @@ export interface TrabajoPendiente {
   fabricante: string;
   fechaFabricacion: string;
   fechaVencimiento: string;
+  // La primera fecha es de muestreo (agua destilada): la plantilla dice F. MUESTREO.
+  // Un backend anterior no lo manda.
+  fechaEsMuestreo?: boolean;
   pesoBruto: string;
   unidadBruto: string;
   cantidadNeta: string | null;

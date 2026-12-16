@@ -57,7 +57,7 @@
       <div class='a' style='left:918px; top:322px; width:256px'><div class='k'>CÓDIGO</div><div class='v'>{{codigo}}</div></div>
       <div class='a' style='left:1186px; top:322px; width:256px'><div class='k'>F. INGRESO</div><div class='v'>{{#if fechaIngreso}}{{fechaIngreso}}{{else}}<span class='linea'></span>{{/if}}</div></div>
       <!-- Fila 2: fechas y pesos -->
-      <div class='a' style='left:114px; top:470px; width:256px'><div class='k'>F. FABRICACIÓN</div><div class='v'>{{fechaFabricacion}}</div></div>
+      <div class='a' style='left:114px; top:470px; width:256px'><div class='k'>{{#if fechaEsMuestreo}}F. MUESTREO{{else}}F. FABRICACIÓN{{/if}}</div><div class='v'>{{fechaFabricacion}}</div></div>
       <div class='a' style='left:382px; top:470px; width:256px'><div class='k'>F. VENCIMIENTO</div><div class='v'>{{fechaVencimiento}}</div></div>
       <div class='a' style='left:650px; top:470px; width:256px'><div class='k'>PESO BRUTO</div><div class='v'>{{pesoBruto}} {{unidadBrutoLabel}}</div></div>
       <div class='a' style='left:918px; top:470px; width:256px'><div class='k'>TARA</div><div class='v'>{{tara}} {{unidadBrutoLabel}}</div></div>
