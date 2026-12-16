@@ -22,6 +22,7 @@ function aEtiqueta(trabajo: Omit<TrabajoPendiente, 'id'>) {
     fabricante: trabajo.fabricante,
     fechaFabricacion: trabajo.fechaFabricacion,
     fechaVencimiento: trabajo.fechaVencimiento,
+    fechaEsMuestreo: trabajo.fechaEsMuestreo,
     pesoBruto: trabajo.pesoBruto,
     unidadBruto: trabajo.unidadBruto,
     cantidadNeta: trabajo.cantidadNeta,

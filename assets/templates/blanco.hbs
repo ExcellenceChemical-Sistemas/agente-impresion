@@ -159,7 +159,7 @@
     <div class="campo-peso-neto"><span class="label">{{labelNeto}}:</span> {{pesoNeto}} {{unidadNeto}}</div>
     <div class="campo-peso-bruto"><span class="label">PESO BRUTO:</span> {{pesoBruto}} {{unidadBruto}}</div>
 
-    <div class="campo-fecha-fab"><span class="label">FECHA FAB:</span> {{fechaFabricacion}}</div>
+    <div class="campo-fecha-fab"><span class="label">{{#if fechaEsMuestreo}}FECHA MUEST:{{else}}FECHA FAB:{{/if}}</span> {{fechaFabricacion}}</div>
     <div class="campo-fecha-venc"><span class="label">FECHA VENC:</span> {{fechaVencimiento}}</div>
 
     {{#if hayProforma}}<div class="campo-proforma">{{proforma}}</div>{{/if}}
