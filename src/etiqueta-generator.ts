@@ -23,6 +23,8 @@ const FORMATOS: Record<
     paperSize: CONFIG.paperSizeBlanco,
   },
   "estandar.hbs": { heightMm: 60, paperSize: CONFIG.paperSizeBlanco },
+  // Misma etiqueta estándar 10x6 con adornos navideños (marco, guirnalda, acebo).
+  "estandar-navidad.hbs": { heightMm: 60, paperSize: CONFIG.paperSizeBlanco },
     "con-rombo.hbs": { heightMm: 60, paperSize: CONFIG.paperSizeBlanco },
   "con-rombo-sinqr.hbs": { heightMm: 60, paperSize: CONFIG.paperSizeBlanco },
   "completa-rombo.hbs": { heightMm: 60, paperSize: CONFIG.paperSizeBlanco },
