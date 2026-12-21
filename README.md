@@ -1,71 +1,184 @@
-# agente-impresion
+<div align="center">
 
-Agente de impresión de etiquetas para Windows. Consulta periódicamente un backend por trabajos de impresión pendientes, renderiza cada etiqueta como imagen (HTML/Handlebars → PNG vía Chrome headless) y la envía a una impresora Epson TM-C3500 mediante un script de PowerShell.
+<img src="docs/img/logo.png" alt="Excellence Chemical" width="320" />
+
+# Agente de impresión de etiquetas
+
+**Servicio para Windows que dibuja e imprime las etiquetas del Sistema de Gestión Excellence Chemical** en una
+impresora Epson TM-C3500.
+
+![Node](https://img.shields.io/badge/Node.js-20+-339933?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Puppeteer](https://img.shields.io/badge/Puppeteer-Chrome_headless-40B5A4?logo=puppeteer&logoColor=white)
+![Handlebars](https://img.shields.io/badge/Plantillas-Handlebars-f0772b?logo=handlebarsdotjs&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-PowerShell-0078D6?logo=windows&logoColor=white)
+
+<img src="docs/img/etiqueta-con-rombo.png" alt="Etiqueta con rombo NFPA" width="70%" />
+
+</div>
+
+---
+
+## Contenido
+
+- [Qué hace](#qué-hace)
+- [Galería de plantillas](#galería-de-plantillas)
+- [Cómo funciona](#cómo-funciona)
+- [Requisitos](#requisitos)
+- [Instalación](#instalación)
+- [Configuración](#configuración)
+- [Uso](#uso)
+- [Actualizar el agente en la PC](#actualizar-el-agente-en-la-pc)
+- [Agregar una plantilla nueva](#agregar-una-plantilla-nueva)
+- [Solución de problemas](#solución-de-problemas)
+- [Repositorios relacionados](#repositorios-relacionados)
+
+## Qué hace
+
+- **Imprime** las etiquetas que se generan desde el sistema web, con los datos del lote, el rombo NFPA 704 y un
+  código QR verificable.
+- **Dibuja las vistas previas** que se ven en el sistema antes de imprimir, sin mandar nada a la impresora.
+- **Informa el estado de la impresora** (sin papel, sin tinta, tapa abierta, atasco) para que el sistema avise
+  y deje los trabajos en espera.
+- **Arranca solo** con Windows y se reinicia si se cae, sin abrir dos agentes a la vez.
+
+## Galería de plantillas
+
+> Datos de ejemplo. Las plantillas están en [`assets/templates/`](assets/templates).
+
+| Estándar 10×6 (`estandar.hbs`) | Estándar navideña 10×6 (`estandar-navidad.hbs`) |
+|:---:|:---:|
+| <img src="docs/img/etiqueta-estandar.png" alt="Estándar" /> | <img src="docs/img/etiqueta-estandar-navidad.png" alt="Estándar navideña" /> |
+| **Con rombo NFPA 10×6 (`con-rombo.hbs`)** | **Completa con rombo 10×8.5 (`completa-rombo-85.hbs`)** |
+| <img src="docs/img/etiqueta-con-rombo.png" alt="Con rombo" /> | <img src="docs/img/etiqueta-completa-rombo-85.png" alt="Completa con rombo" /> |
+| **Rótulo 20×10 (`completa-rombo-20x10.hbs`)** | |
+| <img src="docs/img/etiqueta-rotulo-20x10.png" alt="Rótulo 20x10" /> | |
+
+**Formatos disponibles:**
+
+| Papel | Plantillas |
+|---|---|
+| 10 × 6 cm | `estandar`, `estandar-navidad`, `estandar-clasico-60`, `estandar-sinqr`, `con-rombo`, `con-rombo-sinqr`, `completa-rombo`, `blanco` |
+| 10 × 8.5 cm | `estandar-85`, `estandar-sinqr-85`, `con-rombo-85`, `con-rombo-sinqr-85`, `completa-rombo-85` |
+| 20 × 10 cm | `completa-rombo-20x10`, `estandar-sinqr-20x10`. Se imprimen giradas 90°, porque la Epson acepta 108 mm de ancho. |
+| 10 × 2.5 cm | `muestras` |
+
+## Cómo funciona
+
+<p align="center">
+  <img src="docs/img/arquitectura.png" alt="Arquitectura del sistema" width="100%" />
+</p>
+
+1. **Consulta** cada 3 s los trabajos pendientes (`GET /etiquetas/trabajos/pendientes`), autenticado con el
+   header `x-agent-token`.
+2. **Renderiza** cada trabajo con su plantilla Handlebars y la convierte en PNG a 360 dpi con Puppeteer
+   (Chrome headless).
+3. **Imprime** la imagen con `scripts/imprimir-etiqueta.ps1`, que usa GDI+ con el tamaño de papel del formato.
+4. **Reporta** el resultado (`PATCH /etiquetas/trabajos/:id/estado`) como `IMPRESO` o `ERROR`.
+
+En paralelo:
+
+- **Estado de la impresora** cada ~15 s (`POST /etiquetas/agente/estado`, leído con `scripts/estado-impresora.ps1`).
+  Si hay un problema que bloquea, los trabajos quedan en espera en vez de fallar.
+  Windows no informa **qué color** de tinta falta: eso se ve en el monitor de Epson.
+- **Vistas previas** (`GET /etiquetas/vista-previa/pendientes`): dibuja la etiqueta y devuelve la imagen
+  (`POST /etiquetas/vista-previa/:id/imagen`) sin imprimirla.
+
+La etiqueta impresa no incluye pictogramas GHS ni número de envase: esa información se ve al escanear el QR.
 
 ## Requisitos
 
-- Node.js 20+
-- Windows, con la impresora Epson TM-C3500 (u otra) instalada y configurada con el tamaño de papel deseado
-- Una copia de Google Chrome/Chromium disponible para Puppeteer (se descarga automáticamente al instalar dependencias)
+- Windows con la Epson TM-C3500 instalada, con los tamaños de papel personalizados que usan las plantillas
+  (por ejemplo `Mate Brilloso 10x6 cm`).
+- Node.js 20 o superior.
+- Conexión a internet. Puppeteer descarga su propio Chrome al instalar.
 
 ## Instalación
 
 ```bash
 npm install
+cp .env.example .env    # completar los valores
+npm run build
 ```
 
-Copia `.env.example` a `.env` y completa los valores:
+## Configuración
 
-```bash
-cp .env.example .env
-```
+| Variable | Requerida | Descripción | Valor por defecto |
+|---|:---:|---|---|
+| `BACKEND_URL` | ✅ | API del sistema vía el proxy del frontend: `https://<dominio-del-frontend>/api`. Debe usar `https://` (salvo `localhost`). | — |
+| `AGENT_TOKEN` | ✅ | Mismo valor que `AGENT_TOKEN` en el backend. | — |
+| `EPSON_PRINTER_NAME` | — | Nombre exacto de la impresora en Windows. | `EPSON TM-C3500 Ver2` |
+| `EPSON_PAPER_SIZE` | — | Papel de 10 × 8.5 cm. | `Mate Brilloso 10x8.5 cm` |
+| `EPSON_PAPER_SIZE_BLANCO` | — | Papel de 10 × 6 cm. | `Mate Brilloso 10x6 cm` |
+| `EPSON_PAPER_SIZE_MUESTRAS` | — | Papel de 10 × 2.5 cm. | `Mate Brilloso 10x2.5 cm` |
+| `EPSON_PAPER_SIZE_20X10` | — | Papel del rótulo de 20 × 10 cm. | `Mate Brilloso 20x10 cm` |
+| `EPSON_ROTAR_20X10` | — | Giro del rótulo de 20 × 10: `90` o `-90`. | `90` |
+| `POLL_INTERVAL_MS` | — | Intervalo de consulta, en milisegundos. | `3000` |
 
-| Variable | Descripción | Requerida |
-|---|---|---|
-| `BACKEND_URL` | URL base del backend que expone los trabajos de impresión | Sí |
-| `AGENT_TOKEN` | Token enviado en el header `x-agent-token` para autenticar al agente | Sí |
-| `EPSON_PRINTER_NAME` | Nombre exacto de la impresora en Windows | No (default `EPSON TM-C3500 Ver2`) |
-| `EPSON_PAPER_SIZE` | Nombre del tamaño de papel configurado en el driver | No (default `Mate Brilloso 10x6 cm`) |
-| `POLL_INTERVAL_MS` | Intervalo de consulta al backend, en ms | No (default `3000`) |
+El `.env` contiene el token y **no se sube al repositorio**.
 
 ## Uso
 
-```bash
-npm run dev     # ejecuta el agente directamente con tsx
-npm run build   # compila TypeScript a dist/
-npm run start   # ejecuta la versión compilada (dist/index.js)
-```
+| Comando | Descripción |
+|---|---|
+| `npm run start` | Ejecuta la versión compilada (`dist/`). Es la forma normal en la PC. |
+| `npm run dev` | Ejecuta desde el código fuente con `tsx`. |
+| `npm run build` | Compila TypeScript a `dist/`. |
 
-### Verificación al arrancar
+**Verificación al arrancar.** Antes de imprimir, el agente comprueba que `BACKEND_URL` responde (`GET /salud`) y
+que el token es aceptado. Si algo falla, lo explica en la consola y reintenta cada 10 s.
 
-Antes de imprimir nada, el agente comprueba que `BACKEND_URL` es realmente el backend (`GET /salud`) y que `AGENT_TOKEN` es aceptado. Si algo falla, lo explica en la consola y reintenta cada 10 s en lugar de quedarse mudo: URL del frontend en vez del backend, token distinto al de Render, sin internet o backend con la base caída. `BACKEND_URL` es la del **backend** (Render) terminada en `/api`, no la de Vercel.
+**Arranque automático.** Para que arranque al iniciar sesión y se reinicie si se cae:
 
-### Arranque automático (Windows)
-
-Para que el agente arranque solo al iniciar sesión, y se reinicie si se cae:
-
-```bash
+```powershell
 powershell -ExecutionPolicy Bypass -File scripts\instalar-inicio-automatico.ps1
 ```
 
-Crea la tarea programada `AgenteImpresionExcellence` para el usuario actual (no pide administrador). Para quitarla, el mismo comando con `-Quitar`. `scripts/ejecutar-agente.ps1` es el lanzador: reinicia el agente a los 10 s si termina, guarda su salida en `logs/agente.log` (se rota a los 5 MB) y **nunca abre un segundo agente** — si ya hay uno corriendo espera a que termine, para no imprimir cada etiqueta duplicada.
+- Crea la tarea programada `AgenteImpresionExcellence`. No pide permisos de administrador; con `-Quitar` se elimina.
+- El lanzador `scripts/ejecutar-agente.ps1`:
+  - guarda la salida en `logs/agente.log`, que se rota a los 5 MB;
+  - nunca abre un segundo agente.
+- Es una tarea y no un servicio a propósito: un servicio de Windows no ve las impresoras del usuario.
+  Por eso la PC debe tener la sesión iniciada. Conviene activar el inicio de sesión automático.
 
-Es una tarea al iniciar sesión y no un servicio de Windows a propósito: un servicio corre en una sesión aislada donde las impresoras del usuario y el driver Epson suelen no verse. La consecuencia es que la PC de la impresora debe tener la sesión iniciada; conviene configurar el inicio de sesión automático de Windows y que la PC arranque sola tras un corte de luz.
+## Actualizar el agente en la PC
 
-## Cómo funciona
+1. Cerrá el agente con `Ctrl + C` en su ventana.
+2. Descargá el ZIP de la rama `master` y reemplazá la carpeta. **Conservá tu `.env`.**
+3. Ejecutá `npm install` (solo si cambiaron dependencias), `npm run build` y `npm run start`.
 
-1. **Consulta** el backend (`GET /etiquetas/trabajos/pendientes`) por trabajos pendientes.
-2. **Renderiza** cada trabajo eligiendo una plantilla Handlebars (`assets/templates/*.hbs`) según el tipo de etiqueta, y la convierte en una imagen PNG usando Puppeteer.
-   La etiqueta impresa no incluye pictogramas GHS ni número de envase: eso se ve al escanear el QR.
-3. **Imprime** la imagen invocando `scripts/imprimir-etiqueta.ps1`, que usa GDI+ para enviarla a la impresora con el tamaño de papel y resolución correctos.
-4. **Reporta** el resultado al backend (`PATCH /etiquetas/trabajos/:id/estado`) como `IMPRESO` o `ERROR`.
+## Agregar una plantilla nueva
 
-Además, en paralelo:
+1. Creá el `.hbs` en `assets/templates/`, partiendo de una existente. Usá solo `px`: las unidades físicas
+   (`mm`, `pt`) se calculan a 96 dpi y salen 3,75 veces más chicas.
+2. Registrá su formato en `FORMATOS` (`src/etiqueta-generator.ts`) con alto y papel. Si no está registrada,
+   usa 10 × 8.5 cm por defecto.
+3. Si usa una imagen de fondo, sumala al mapa `FONDOS`.
+4. Probá el render: `npx tsx scripts/test-render.ts` guarda los PNG en `scripts/out/`.
+5. Después del merge y de actualizar la PC, creá la plantilla en el sistema
+   (**Plantillas → Nueva plantilla**) con el nombre del archivo `.hbs`.
 
-- **Cada ~15s** avisa al backend (`POST /etiquetas/agente/estado`) que está vivo y el estado de la impresora (`scripts/estado-impresora.ps1`, vía `System.Printing`/WMI): sin papel, sin tinta, tapa abierta, atasco, etc. Si hay algo bloqueante, los trabajos pendientes se dejan en espera (no se marcan `ERROR`) hasta que se resuelva.
-  ⚠️ Windows solo distingue "sin tinta"/"poca tinta" en general, **no informa de qué color** — para eso hay que mirar el monitor de estado de Epson en la PC de la impresora.
-- **Vistas previas** (`GET /etiquetas/vista-previa/pendientes`): dibuja la etiqueta igual que para imprimir, pero la devuelve como imagen (`POST /etiquetas/vista-previa/:id/imagen`) en vez de mandarla a la impresora. No pasa por `scripts/imprimir-etiqueta.ps1`.
+Dejá los adornos dentro del marco, porque la impresora corta el borde superior y el derecho.
 
-## Agregar una nueva plantilla de etiqueta
+## Solución de problemas
 
-Agrega un archivo `.hbs` en `assets/templates/` y, si necesita un fondo distinto al predeterminado, súmalo al mapa `FONDOS` en `src/etiqueta-generator.ts`.
+| Síntoma | Qué revisar |
+|---|---|
+| "BACKEND_URL debe usar https://" | Usá la URL `https://…/api` del frontend. |
+| El agente dice que el token no es válido | `AGENT_TOKEN` debe ser igual en el `.env` y en el backend. |
+| "No se encontró el tamaño de papel …" | El mensaje lista los papeles disponibles: el nombre del `.env` debe coincidir exactamente con el del driver. |
+| El rótulo 20×10 sale de cabeza | Cambiá `EPSON_ROTAR_20X10` a `-90`. |
+| Los trabajos quedan "en espera" | La impresora informa un problema (papel, tinta, tapa): revisá el monitor de Epson. |
+
+## Repositorios relacionados
+
+| Repositorio | Descripción |
+|---|---|
+| [Sistema-de-Etiquetado-v2-Backend](https://github.com/ExcellenceChemical-Sistemas/Sistema-de-Etiquetado-v2-Backend) | API que encola los trabajos de impresión. |
+| [Sistema-de-Etiquetado-v2-Frontend](https://github.com/ExcellenceChemical-Sistemas/Sistema-de-Etiquetado-v2-Frontend) | Aplicación web donde se generan las etiquetas. |
+
+---
+
+<div align="center">
+<sub>© Excellence Chemical S.A.C. — Uso interno.</sub>
+</div>
